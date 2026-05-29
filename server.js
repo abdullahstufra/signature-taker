@@ -12,6 +12,7 @@ const ROOT = __dirname;
 const DATA_DIR = path.join(ROOT, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'signatures.json');
 const MAX_BODY_BYTES = 1_500_000;
+const CONSENT_VERSION = 'gdpr-consent-v1-2026-05-29';
 
 let writeQueue = Promise.resolve();
 let mongoClientPromise;
@@ -116,9 +117,17 @@ function validateSignature(body) {
   const apt = cleanText(body.apt, 80);
   const date = cleanText(body.date, 20);
   const sigData = typeof body.sigData === 'string' ? body.sigData : '';
+  const consentAccepted = body.consent === true;
+  const clientConsentVersion = cleanText(body.consentVersion, 80);
 
-  if (!name || !apt || !date || !sigData) {
-    const err = new Error('Bitte alle Pflichtfelder ausfullen und unterschreiben.');
+  if (!name || !apt || !date || !sigData || !consentAccepted) {
+    const err = new Error('Bitte alle Pflichtfelder ausfullen, unterschreiben und die Datenschutzhinweise bestaetigen.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!/^\d{1,3}$/.test(apt)) {
+    const err = new Error('Bitte geben Sie nur die Wohnungsnummer ein, maximal 3 Ziffern.');
     err.statusCode = 400;
     throw err;
   }
@@ -135,13 +144,22 @@ function validateSignature(body) {
     throw err;
   }
 
+  const submittedAt = new Date().toISOString();
+
   return {
     id: createId(),
     name,
     apt,
     date,
     sigData,
-    submittedAt: new Date().toISOString()
+    submittedAt,
+    consent: {
+      accepted: true,
+      version: CONSENT_VERSION,
+      clientVersion: clientConsentVersion || null,
+      acceptedAt: submittedAt,
+      method: 'web-checkbox'
+    }
   };
 }
 
