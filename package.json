@@ -1,0 +1,16 @@
+{
+  "name": "gwh-signature-petition",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Small petition signature collector with protected PDF export.",
+  "scripts": {
+    "build": "echo \"No build step required\"",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "mongodb": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

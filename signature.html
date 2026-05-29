@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gemeinsame Beschwerde — Fritz-Tarnow-Straße 21</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --ink: #102b2a; --paper: #f2fbfa; --cream: #e4f5f3;
+    --accent: #089995; --accent-light: #0fb7b3;
+    --muted: #557775; --border: #b8d9d6; --success: #087f5b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+  .page { position: relative; z-index: 1; max-width: 720px; margin: 0 auto; padding: 40px 24px 80px; }
+  .header { text-align: center; padding: 48px 0 36px; border-bottom: 2px solid var(--ink); margin-bottom: 36px; }
+  .header-label { font-size: 10px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 16px; }
+  .header h1 { font-family: 'Playfair Display', serif; font-size: clamp(22px, 5vw, 34px); font-weight: 700; line-height: 1.2; color: var(--ink); margin-bottom: 10px; }
+  .header h1 span { color: var(--accent); }
+  .header .address { font-size: 13px; color: var(--muted); letter-spacing: 0.08em; }
+  .summary { background: var(--cream); border-left: 3px solid var(--accent); padding: 20px 24px; margin-bottom: 36px; border-radius: 0 4px 4px 0; }
+  .summary p { font-size: 13.5px; line-height: 1.75; color: #264240; }
+  .counter-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px; padding: 16px 20px; background: var(--accent); color: white; border-radius: 4px; }
+  .counter-label { font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; }
+  .counter-num { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; }
+  .form-card { background: white; border: 1px solid var(--border); border-radius: 6px; padding: 32px; margin-bottom: 40px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+  .form-card h2 { font-family: 'Playfair Display', serif; font-size: 18px; margin-bottom: 24px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  @media (max-width: 520px) { .form-row { grid-template-columns: 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .field label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .field input { border: 1px solid var(--border); background: var(--paper); padding: 11px 14px; font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink); border-radius: 3px; transition: border-color 0.2s, box-shadow 0.2s; outline: none; }
+  .field input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(8,153,149,0.16); }
+  .sig-area { margin-bottom: 20px; }
+  .sig-area label { font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); display: block; margin-bottom: 8px; }
+  .sig-wrap { border: 1px solid var(--border); border-radius: 3px; background: white; position: relative; cursor: crosshair; }
+  .sig-wrap canvas { display: block; width: 100%; height: 130px; border-radius: 3px; touch-action: none; }
+  .sig-hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .sig-clear { position: absolute; top: 8px; right: 8px; background: none; border: 1px solid var(--border); color: var(--muted); font-size: 11px; padding: 3px 10px; border-radius: 3px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+  .sig-clear:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-submit { width: 100%; padding: 14px; background: var(--accent); color: white; border: none; border-radius: 3px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500; letter-spacing: 0.05em; cursor: pointer; transition: background 0.2s, transform 0.1s; }
+  .btn-submit:hover { background: var(--accent-light); }
+  .btn-submit:active { transform: scale(0.99); }
+  .error-msg { font-size: 12px; color: var(--accent); margin-top: 10px; display: none; }
+  .toast { display: none; background: var(--success); color: white; padding: 14px 20px; border-radius: 4px; margin-bottom: 20px; font-size: 13.5px; animation: slideIn 0.3s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .sigs-section h2 { font-family: 'Playfair Display', serif; font-size: 20px; margin-bottom: 6px; }
+  .sigs-section .sub { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+  .sig-entry { display: grid; grid-template-columns: 36px 1fr auto; align-items: center; gap: 16px; padding: 14px 18px; background: white; border: 1px solid var(--border); border-radius: 4px; margin-bottom: 10px; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .sig-num { font-family: 'Playfair Display', serif; font-size: 18px; font-weight: 700; color: var(--accent); text-align: center; }
+  .sig-info { min-width: 0; }
+  .sig-name { font-size: 14px; font-weight: 500; color: var(--ink); margin-bottom: 2px; }
+  .sig-meta { font-size: 11.5px; color: var(--muted); }
+  .sig-img { height: 40px; border-left: 1px solid var(--border); padding-left: 16px; }
+  .sig-img img { height: 40px; max-width: 120px; object-fit: contain; opacity: 0.85; }
+  .empty-state { text-align: center; padding: 40px; color: var(--muted); font-size: 13.5px; border: 1px dashed var(--border); border-radius: 4px; }
+  .export-bar { margin-top: 32px; padding: 22px 24px; background: var(--cream); border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .export-bar p { font-size: 12.5px; color: var(--muted); flex: 1; min-width: 180px; line-height: 1.65; }
+  .export-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn-action { padding: 10px 20px; font-family: 'DM Sans', sans-serif; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; border-radius: 3px; cursor: pointer; transition: all 0.15s; white-space: nowrap; border: 1px solid var(--ink); background: none; color: var(--ink); }
+  .btn-action:hover { background: var(--ink); color: var(--paper); }
+  .btn-action.primary { background: var(--accent); border-color: var(--accent); color: white; }
+  .btn-action.primary:hover { background: var(--accent-light); border-color: var(--accent-light); }
+  .btn-action:disabled { opacity: 0.45; cursor: not-allowed; }
+  @media print {
+    .page { display: none; }
+    body { background: white; }
+    body::before { display: none; }
+    body::after {
+      content: "Druck ist deaktiviert. Bitte verwenden Sie den geschutzten PDF-Download.";
+      display: block;
+      margin: 40mm 24mm;
+      color: #102b2a;
+      font-family: Arial, sans-serif;
+      font-size: 13pt;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="header">
+    <p class="header-label">Offizielle Bewohnerdokumentation &middot; März 2026</p>
+    <h1>Gemeinsame Beschwerde<br><span>Paketdiebstahl</span></h1>
+    <p class="address">Fritz-Tarnow-Stra&szlig;e 21 &middot; GWH Hausverwaltung</p>
+  </header>
+
+  <div class="summary">
+    <p>Wir, die Bewohnerinnen und Bewohner der Fritz-Tarnow-Stra&szlig;e 21, machen die GWH Hausverwaltung hiermit f&ouml;rmlich auf den wiederkehrenden Diebstahl von Paketen im Erdgeschoss aufmerksam und bitten um Pr&uuml;fung geeigneter Ma&szlig;nahmen. Bitte unterzeichnen Sie unten, um Ihre Unterst&uuml;tzung zu bekunden.</p>
+  </div>
+
+  <div class="counter-bar">
+    <span class="counter-label">Bisherige Unterschriften</span>
+    <span class="counter-num" id="counterNum">0</span>
+  </div>
+
+  <div id="toast" class="toast">&#10003; Ihre Unterschrift wurde erfolgreich hinzugef&uuml;gt. Vielen Dank!</div>
+
+  <div class="form-card">
+    <h2>Ihre Unterschrift hinzuf&uuml;gen</h2>
+    <div class="form-row">
+      <div class="field">
+        <label>Vollst&auml;ndiger Name *</label>
+        <input type="text" id="inputName" placeholder="z. B. Max Mustermann" autocomplete="name">
+      </div>
+      <div class="field">
+        <label>Wohnungsnummer *</label>
+        <input type="text" id="inputApt" placeholder="z. B. 3. OG links">
+      </div>
+    </div>
+    <div class="field">
+      <label>Datum</label>
+      <input type="text" id="inputDate" readonly>
+    </div>
+    <div class="sig-area">
+      <label>Handunterschrift *</label>
+      <div class="sig-wrap">
+        <canvas id="sigCanvas"></canvas>
+        <button class="sig-clear" onclick="clearSig()">L&ouml;schen</button>
+      </div>
+      <p class="sig-hint">Bitte mit dem Finger (Touchscreen) oder der Maus unterschreiben.</p>
+    </div>
+    <p class="error-msg" id="errorMsg">Bitte f&uuml;llen Sie alle Pflichtfelder aus und unterschreiben Sie.</p>
+    <button class="btn-submit" id="btnSubmit" onclick="submitSignature()">Unterschrift einreichen</button>
+  </div>
+
+  <div class="sigs-section">
+    <h2>Aktueller Stand</h2>
+    <p class="sub">Namen, Wohnungsnummern und Unterschriften werden nicht &ouml;ffentlich angezeigt.</p>
+    <div id="sigList"></div>
+  </div>
+
+  <div class="export-bar">
+    <p>Wenn alle unterschrieben haben, laden Sie das vollst&auml;ndige PDF herunter &mdash; mit Beschwerdebrief und allen Unterschriften &mdash; und &uuml;bergeben Sie es der GWH Hausverwaltung.</p>
+    <div class="export-btns">
+      <button class="btn-action primary" id="btnPdf" onclick="generatePDF()">&#8595; PDF herunterladen</button>
+    </div>
+  </div>
+
+</div>
+<script>
+  // Date
+  const today = new Date();
+  document.getElementById('inputDate').value = today.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+  // Canvas setup
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  let drawing = false, hasSig = false;
+  const API_BASE = '';
+
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = rect.width * dpr;
+    canvas.height = 130 * dpr;
+    ctx.scale(dpr, dpr);
+    ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const src = e.touches ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+  }
+  canvas.addEventListener('mousedown', e => { drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+  canvas.addEventListener('mousemove', e => { if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; });
+  canvas.addEventListener('mouseup', () => drawing = false);
+  canvas.addEventListener('mouseleave', () => drawing = false);
+  canvas.addEventListener('touchstart', e => { e.preventDefault(); drawing = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
+  canvas.addEventListener('touchmove', e => { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasSig = true; }, { passive: false });
+  canvas.addEventListener('touchend', () => drawing = false);
+  function clearSig() { ctx.clearRect(0, 0, canvas.width, canvas.height); hasSig = false; }
+
+  function updateCounter(count) {
+    document.getElementById('counterNum').textContent = count;
+  }
+
+  async function refreshSignatureCount() {
+    try {
+      const res = await fetch(`${API_BASE}/api/signatures/count`, { cache: 'no-store' });
+      if (!res.ok) throw new Error('count failed');
+      const data = await res.json();
+      updateCounter(data.count || 0);
+    } catch(e) {
+      updateCounter('—');
+    }
+  }
+
+  async function submitSignature() {
+    const name = document.getElementById('inputName').value.trim();
+    const apt  = document.getElementById('inputApt').value.trim();
+    const date = document.getElementById('inputDate').value;
+    const err  = document.getElementById('errorMsg');
+    err.textContent = 'Bitte füllen Sie alle Pflichtfelder aus und unterschreiben Sie.';
+    if (!name || !apt || !hasSig) { err.style.display = 'block'; return; }
+    err.style.display = 'none';
+
+    const btn = document.getElementById('btnSubmit');
+    btn.disabled = true; btn.textContent = 'Wird gesendet...';
+
+    try {
+      const res = await fetch(`${API_BASE}/api/signatures`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, apt, date, sigData: canvas.toDataURL('image/png') })
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'Die Unterschrift konnte nicht gespeichert werden.');
+      }
+
+      await refreshSignatureCount();
+      const toast = document.getElementById('toast');
+      toast.style.display = 'block';
+      setTimeout(() => toast.style.display = 'none', 3500);
+      document.getElementById('inputName').value = '';
+      document.getElementById('inputApt').value = '';
+      clearSig();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch(e) {
+      err.textContent = friendlyError(e);
+      err.style.display = 'block';
+    }
+
+    btn.disabled = false; btn.textContent = 'Unterschrift einreichen';
+  }
+
+  function renderList() {
+    const list = document.getElementById('sigList');
+    list.innerHTML = '<div class="empty-state">Die vollst&auml;ndige Unterschriftenliste ist nur im gesch&uuml;tzten PDF-Export sichtbar.</div>';
+  }
+
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+  function friendlyError(e) {
+    if (e && e.message === 'Failed to fetch') return 'Server nicht erreichbar. Bitte öffnen Sie die Seite über die Live-Adresse, nicht direkt als Datei.';
+    return e && e.message ? e.message : 'Ein unbekannter Fehler ist aufgetreten.';
+  }
+
+  // -- PDF GENERATION ----------------------------------------------------------
+  function getPdfPassword() {
+    const entered = prompt('Admin-Passwort für PDF-Download:');
+    return entered ? entered.trim() : '';
+  }
+
+  async function loadAdminSignatures(password) {
+    const res = await fetch(`${API_BASE}/api/signatures/admin`, {
+      cache: 'no-store',
+      headers: { 'X-Admin-Password': password }
+    });
+    if (res.status === 401) throw new Error('Falsches Passwort.');
+    if (!res.ok) throw new Error('Unterschriften konnten nicht vom Server geladen werden.');
+    const data = await res.json();
+    return Array.isArray(data.signatures) ? data.signatures : [];
+  }
+
+  async function generatePDF() {
+    const password = getPdfPassword();
+    if (!password) return;
+
+    const btn = document.getElementById('btnPdf');
+    btn.disabled = true; btn.textContent = 'Wird erstellt...';
+
+    try {
+      const signatures = await loadAdminSignatures(password);
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+      const W = 210, H = 297, ml = 22, mr = 22, cw = W - ml - mr;
+      let y = 24;
+      const accent = [8,153,149], ink = [16,43,42], muted = [85,119,117], light = [184,217,214], cream = [228,245,243];
+
+      function newPage() { doc.addPage(); y = 24; }
+      function checkY(n) { if (y + n > H - 20) newPage(); }
+
+      function wrapText(text, maxW) { return doc.splitTextToSize(text, maxW); }
+
+      function addBodyText(text, indent) {
+        const lines = wrapText(text, cw - (indent||0));
+        checkY(lines.length * 5.5 + 3);
+        doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...ink);
+        doc.text(lines, ml + (indent||0), y);
+        y += lines.length * 5.5 + 4;
+      }
+
+      // -- PAGE 1: LETTER --
+      doc.setFillColor(...cream);
+      doc.rect(0, 0, W, 44, 'F');
+
+      doc.setFont('helvetica','normal'); doc.setFontSize(7.5); doc.setTextColor(...muted);
+      doc.text('OFFIZIELLE BEWOHNERDOKUMENTATION  \u00B7  MARZ 2026', W/2, 13, { align:'center' });
+
+      doc.setFont('helvetica','bold'); doc.setFontSize(17); doc.setTextColor(...ink);
+      doc.text('GEMEINSAME BESCHWERDE DER BEWOHNER', W/2, 24, { align:'center' });
+
+      doc.setFont('helvetica','normal'); doc.setFontSize(9); doc.setTextColor(...muted);
+      doc.text('Betreff: Wiederholter Paketdiebstahl im Eingangsbereich', W/2, 33, { align:'center' });
+
+      doc.setDrawColor(...ink); doc.setLineWidth(0.5);
+      doc.line(ml, 41, W - mr, 41);
+      y = 52;
+
+      // Meta block
+      const meta = [
+        ['An:',              'GWH Hausverwaltung'],
+        ['Betreff:',         'Wiederholter Paketdiebstahl \u2014 Erdgeschoss / Briefkastenbereich'],
+        ['Datum:',           'Marz 2026'],
+        ['Eingereicht von:', 'Bewohnerinnen und Bewohner der Fritz-Tarnow-Strasse 21'],
+      ];
+      meta.forEach(([lbl, val]) => {
+        doc.setFont('helvetica','bold'); doc.setFontSize(9); doc.setTextColor(...ink); doc.text(lbl, ml, y);
+        doc.setFont('helvetica','normal'); doc.setTextColor(55,50,45); doc.text(val, ml+34, y);
+        y += 7;
+      });
+      y += 2; doc.setDrawColor(...light); doc.setLineWidth(0.3); doc.line(ml, y, W-mr, y); y += 9;
+
+      // Salutation
+      doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(...ink);
+      doc.text('Sehr geehrtes GWH-Verwaltungsteam,', ml, y); y += 8;
+
+      addBodyText('Wir, die unterzeichnenden Bewohnerinnen und Bewohner, mochten Sie hiermit formlich auf ein ernstes und anhaltendes Problem aufmerksam machen, das die Sicherheit und das Wohlbefinden unserer Gemeinschaft beeintrachtigt: den wiederholten Diebstahl von Paketen und Sendungen, die im Erdgeschoss unseres Gebaudes zugestellt werden.');
+
+      const sections = [
+        ['Beschreibung des Problems',
+         'Lieferdienste hinterlassen Pakete regelmasig im Erdgeschoss in der Nahe der Briefkasten, was gangige Praxis ist, wenn Bewohnerinnen und Bewohner die Tur nicht offnen konnen. In den vergangenen Monaten wurden Pakete mehrerer Bewohner in diesem Bereich wiederholt gestohlen. Es handelt sich dabei nicht um einen Einzelfall - der Diebstahl erfolgt anhaltend und wiederkehrend und verursacht finanzielle Schaden, Unannehmlichkeiten und erheblichen Stress unter den Bewohnern.'],
+        ['Auswirkungen auf die Bewohner',
+         'Die Folgen dieser Diebstahle sind erheblich. Bewohnerinnen und Bewohner haben finanzielle Verluste durch gestohlene Waren erlitten, mussten den Aufwand der Reklamation bei Lieferdiensten auf sich nehmen und fuhlen sich in ihrem eigenen Zuhause unsicher und ungeschutzt. Das gemeinschaftlich genutzte Erdgeschoss, das ein sicherer gemeinsamer Bereich sein sollte, wurde wiederholt von einer oder mehreren Personen ausgenutzt, die offensichtlich Zugang zum Gebaude haben.'],
+        ['Unser Anliegen',
+         'Wir schreiben diesen Brief mit dem grosten Respekt gegenuber der GWH-Hausverwaltung und in vollem Vertrauen auf Ihr Engagement fur das Wohlergehen Ihrer Mieterinnen und Mieter. Als Bewohner der Fritz-Tarnow-Strasse 21 fuhlen wir uns verpflichtet, dieses Anliegen formlich an Sie heranzutragen, und tun dies in der aufrichtigen Hoffnung, dass es zu Ihrer fruhestmoglichen Gelegenheit gepruft werden kann.\n\nWir bitten die Verwaltung freundlich, diese Situation zu prufen und zu erwagen, welche angemessenen Masnahmen zur Verbesserung der Sicherheit im Erdgeschossbereich moglich sein konnten. Wir vertrauen Ihrem Urteil bei der Entscheidung, welche Masnahmen geeignet und umsetzbar sind, und sind offen fur alle Vorschlage oder Ruckmeldungen Ihrerseits.\n\nVor allem wurden wir eine kurze Ruckmeldung begruen, die bestatigt, dass diese Beschwerde eingegangen ist und dass die Angelegenheit gepruft wird. Das Wissen, dass unser Anliegen gehort wurde, ware fur die Bewohnerinnen und Bewohner der Fritz-Tarnow-Strasse 21 eine groe Beruhigung.'],
+      ];
+
+      sections.forEach(([heading, text]) => {
+        checkY(20);
+        y += 2;
+        doc.setFont('helvetica','bold'); doc.setFontSize(10.5); doc.setTextColor(...accent);
+        doc.text(heading, ml, y);
+        const hw = doc.getTextWidth(heading);
+        doc.setDrawColor(...accent); doc.setLineWidth(0.35); doc.line(ml, y+1.5, ml+hw, y+1.5);
+        y += 7;
+        text.split('\n\n').forEach(p => addBodyText(p));
+      });
+
+      addBodyText('Vielen Dank fur Ihre Aufmerksamkeit und Ihr Verstandnis.');
+
+      // -- SIGNATURE PAGES --
+      const PER_PAGE = 17;
+      const totalSigPages = Math.max(1, Math.ceil(signatures.length / PER_PAGE));
+
+      for (let p = 0; p < totalSigPages; p++) {
+        newPage();
+
+        // Page header
+        doc.setFillColor(...cream); doc.rect(0, 0, W, 36, 'F');
+        doc.setFont('helvetica','bold'); doc.setFontSize(13); doc.setTextColor(...ink);
+        doc.text('UNTERSCHRIFTEN DER BEWOHNER', W/2, 15, { align:'center' });
+        doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setTextColor(...muted);
+        doc.text(`Fritz-Tarnow-Strasse 21  \u00B7  Unterschriftenseite ${p+1} von ${totalSigPages}`, W/2, 24, { align:'center' });
+        doc.setDrawColor(...ink); doc.setLineWidth(0.5); doc.line(ml, 33, W-mr, 33);
+        y = 43;
+
+        doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setTextColor(...muted);
+        doc.text('Die folgenden Bewohnerinnen und Bewohner haben diese Beschwerde gepruft und unterzeichnen sie gemeinsam:', ml, y);
+        y += 10;
+
+        // Column positions
+        const c = { num: ml, name: ml+10, apt: ml+75, sig: ml+110, date: ml+150 };
+        const rowH = 12;
+
+        // Table header row
+        doc.setFillColor(...ink); doc.rect(ml, y-5, cw, rowH, 'F');
+        doc.setFont('helvetica','bold'); doc.setFontSize(7.5); doc.setTextColor(255,255,255);
+        ['#','Vollstandiger Name','Wohnungs-Nr.','Unterschrift','Datum'].forEach((h,i) => {
+          doc.text(h, [c.num+1,c.name,c.apt,c.sig,c.date][i], y+2);
+        });
+        y += rowH;
+
+        const pageSigs = signatures.slice(p * PER_PAGE, (p+1) * PER_PAGE);
+        const emptyCount = PER_PAGE - pageSigs.length;
+
+        // Filled rows
+        pageSigs.forEach((s, i) => {
+          const idx = p * PER_PAGE + i + 1;
+          doc.setFillColor(...(i%2===0 ? [255,255,255] : [247,245,240]));
+          doc.rect(ml, y-4, cw, rowH, 'F');
+          doc.setDrawColor(...light); doc.setLineWidth(0.2); doc.rect(ml, y-4, cw, rowH, 'S');
+
+          doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...accent);
+          doc.text(String(idx), c.num+3, y+3, { align:'center' });
+
+          doc.setFont('helvetica','normal'); doc.setTextColor(...ink);
+          doc.text(doc.splitTextToSize(s.name, 60)[0], c.name, y+3);
+          doc.text(doc.splitTextToSize(s.apt, 28)[0], c.apt, y+3);
+          doc.text(s.date, c.date, y+3);
+
+          try { doc.addImage(s.sigData, 'PNG', c.sig, y-3, 34, 10, undefined, 'FAST'); } catch(e) {}
+          y += rowH;
+        });
+
+        // Empty rows
+        for (let i = 0; i < emptyCount; i++) {
+          const idx = p * PER_PAGE + pageSigs.length + i + 1;
+          doc.setFillColor(...((pageSigs.length+i)%2===0 ? [255,255,255] : [247,245,240]));
+          doc.rect(ml, y-4, cw, rowH, 'F');
+          doc.setDrawColor(...light); doc.setLineWidth(0.2); doc.rect(ml, y-4, cw, rowH, 'S');
+          doc.setFont('helvetica','bold'); doc.setFontSize(8); doc.setTextColor(...light);
+          doc.text(String(idx), c.num+3, y+3, { align:'center' });
+          y += rowH;
+        }
+
+        y += 6;
+        doc.setFont('helvetica','italic'); doc.setFontSize(7.5); doc.setTextColor(...muted);
+        doc.text('Alle Angaben wurden freiwillig und im Einvernehmen mit den unterzeichnenden Bewohnern gemacht.', ml, y);
+      }
+
+      doc.save('Beschwerde_Fritz-Tarnow-Strasse-21.pdf');
+    } catch(err) {
+      alert('Fehler beim Erstellen des PDFs: ' + friendlyError(err));
+    }
+
+    btn.disabled = false; btn.textContent = '\u2193 PDF herunterladen';
+  }
+
+  renderList();
+  refreshSignatureCount();
+</script>
+</body>
+</html>
